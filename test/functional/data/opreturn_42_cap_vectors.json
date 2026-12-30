@@ -1,0 +1,344 @@
+{
+  "description": "Consensus boundary test vectors for the permanent 42-byte OP_RETURN cap flag-day soft fork",
+  "constants": {
+    "max_op_return_script_size": 42,
+    "max_op_return_outputs_non_coinbase": 1,
+    "max_op_return_outputs_coinbase": 2,
+    "witness_commitment_prefix_hex": "6a24aa21a9ed",
+    "standard_witness_commitment_size": 38
+  },
+  "non_coinbase": [
+    {
+      "name": "non_coinbase_0_opreturn",
+      "description": "Non-coinbase transaction with 0 OP_RETURN outputs",
+      "op_return_outputs": [],
+      "valid_before": true,
+      "valid_after": true,
+      "reject_reason": null
+    },
+    {
+      "name": "non_coinbase_1b_opreturn",
+      "description": "Non-coinbase transaction with 1-byte OP_RETURN (0x6a)",
+      "op_return_outputs": [
+        {
+          "value": 0,
+          "script_hex": "6a",
+          "expected_size": 1
+        }
+      ],
+      "valid_before": true,
+      "valid_after": true,
+      "reject_reason": null
+    },
+    {
+      "name": "non_coinbase_34b_opreturn",
+      "description": "Non-coinbase transaction with 34-byte OP_RETURN scriptPubKey",
+      "op_return_outputs": [
+        {
+          "value": 0,
+          "script_hex": "6a202222222222222222222222222222222222222222222222222222222222222222",
+          "expected_size": 34
+        }
+      ],
+      "valid_before": true,
+      "valid_after": true,
+      "reject_reason": null
+    },
+    {
+      "name": "non_coinbase_42b_opreturn",
+      "description": "Non-coinbase transaction with 42-byte OP_RETURN scriptPubKey (exact upper limit)",
+      "op_return_outputs": [
+        {
+          "value": 0,
+          "script_hex": "6a2833333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "expected_size": 42
+        }
+      ],
+      "valid_before": true,
+      "valid_after": true,
+      "reject_reason": null
+    },
+    {
+      "name": "non_coinbase_43b_opreturn",
+      "description": "Non-coinbase transaction with 43-byte OP_RETURN scriptPubKey (1 byte over cap)",
+      "op_return_outputs": [
+        {
+          "value": 0,
+          "script_hex": "6a294444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+          "expected_size": 43
+        }
+      ],
+      "valid_before": true,
+      "valid_after": false,
+      "reject_reason": "bad-txns-opreturn-toolarge"
+    },
+    {
+      "name": "non_coinbase_2x_1b_opreturn",
+      "description": "Non-coinbase transaction with two 1-byte OP_RETURN outputs",
+      "op_return_outputs": [
+        {
+          "value": 0,
+          "script_hex": "6a",
+          "expected_size": 1
+        },
+        {
+          "value": 0,
+          "script_hex": "6a",
+          "expected_size": 1
+        }
+      ],
+      "valid_before": true,
+      "valid_after": false,
+      "reject_reason": "bad-txns-opreturn-count"
+    }
+  ],
+  "coinbase": [
+    {
+      "name": "coinbase_wc_0_extra",
+      "description": "Coinbase with standard 38B zero-value witness commitment and 0 extra OP_RETURN outputs",
+      "witness_commitments": [
+        {
+          "value": 0,
+          "padding_hex": "",
+          "expected_size": 38
+        }
+      ],
+      "extra_op_return_outputs": [],
+      "valid_before": true,
+      "valid_after": true,
+      "reject_reason": null
+    },
+    {
+      "name": "coinbase_wc_1_extra_3b",
+      "description": "Coinbase with standard 38B zero-value witness commitment and 1 extra 3B OP_RETURN output",
+      "witness_commitments": [
+        {
+          "value": 0,
+          "padding_hex": "",
+          "expected_size": 38
+        }
+      ],
+      "extra_op_return_outputs": [
+        {
+          "value": 0,
+          "script_hex": "6a01aa",
+          "expected_size": 3
+        }
+      ],
+      "valid_before": true,
+      "valid_after": true,
+      "reject_reason": null
+    },
+    {
+      "name": "coinbase_wc_1_extra_22b",
+      "description": "Coinbase with standard 38B zero-value witness commitment and 1 extra 22B OP_RETURN output",
+      "witness_commitments": [
+        {
+          "value": 0,
+          "padding_hex": "",
+          "expected_size": 38
+        }
+      ],
+      "extra_op_return_outputs": [
+        {
+          "value": 0,
+          "script_hex": "6a141111111111111111111111111111111111111111",
+          "expected_size": 22
+        }
+      ],
+      "valid_before": true,
+      "valid_after": true,
+      "reject_reason": null
+    },
+    {
+      "name": "coinbase_wc_1_extra_42b",
+      "description": "Coinbase with standard 38B zero-value witness commitment and 1 extra 42B OP_RETURN output",
+      "witness_commitments": [
+        {
+          "value": 0,
+          "padding_hex": "",
+          "expected_size": 38
+        }
+      ],
+      "extra_op_return_outputs": [
+        {
+          "value": 0,
+          "script_hex": "6a2833333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "expected_size": 42
+        }
+      ],
+      "valid_before": true,
+      "valid_after": true,
+      "reject_reason": null
+    },
+    {
+      "name": "coinbase_wc_2_extra_3b_42b",
+      "description": "Coinbase with standard 38B zero-value witness commitment and 2 extra OP_RETURN outputs (3B + 42B)",
+      "witness_commitments": [
+        {
+          "value": 0,
+          "padding_hex": "",
+          "expected_size": 38
+        }
+      ],
+      "extra_op_return_outputs": [
+        {
+          "value": 0,
+          "script_hex": "6a01aa",
+          "expected_size": 3
+        },
+        {
+          "value": 0,
+          "script_hex": "6a2833333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "expected_size": 42
+        }
+      ],
+      "valid_before": true,
+      "valid_after": true,
+      "reject_reason": null
+    },
+    {
+      "name": "coinbase_wc_2_extra_22b_42b",
+      "description": "Coinbase with standard 38B zero-value witness commitment and 2 extra OP_RETURN outputs (22B + 42B)",
+      "witness_commitments": [
+        {
+          "value": 0,
+          "padding_hex": "",
+          "expected_size": 38
+        }
+      ],
+      "extra_op_return_outputs": [
+        {
+          "value": 0,
+          "script_hex": "6a141111111111111111111111111111111111111111",
+          "expected_size": 22
+        },
+        {
+          "value": 0,
+          "script_hex": "6a2833333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "expected_size": 42
+        }
+      ],
+      "valid_before": true,
+      "valid_after": true,
+      "reject_reason": null
+    },
+    {
+      "name": "coinbase_wc_3_extra",
+      "description": "Coinbase with standard 38B zero-value witness commitment and 3 extra OP_RETURN outputs (exceeds limit of 2)",
+      "witness_commitments": [
+        {
+          "value": 0,
+          "padding_hex": "",
+          "expected_size": 38
+        }
+      ],
+      "extra_op_return_outputs": [
+        {
+          "value": 0,
+          "script_hex": "6a01aa",
+          "expected_size": 3
+        },
+        {
+          "value": 0,
+          "script_hex": "6a01bb",
+          "expected_size": 3
+        },
+        {
+          "value": 0,
+          "script_hex": "6a01cc",
+          "expected_size": 3
+        }
+      ],
+      "valid_before": true,
+      "valid_after": false,
+      "reject_reason": "bad-txns-opreturn-count"
+    },
+    {
+      "name": "coinbase_wc_1_extra_43b",
+      "description": "Coinbase with standard 38B zero-value witness commitment and 1 extra 43B OP_RETURN output (1 byte over cap)",
+      "witness_commitments": [
+        {
+          "value": 0,
+          "padding_hex": "",
+          "expected_size": 38
+        }
+      ],
+      "extra_op_return_outputs": [
+        {
+          "value": 0,
+          "script_hex": "6a294444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+          "expected_size": 43
+        }
+      ],
+      "valid_before": true,
+      "valid_after": false,
+      "reject_reason": "bad-txns-opreturn-toolarge"
+    },
+    {
+      "name": "coinbase_padded_wc_39b",
+      "description": "Coinbase with 39B padded witness commitment (must fail, not slip through as extra OP_RETURN)",
+      "witness_commitments": [
+        {
+          "value": 0,
+          "padding_hex": "00",
+          "expected_size": 39
+        }
+      ],
+      "extra_op_return_outputs": [],
+      "valid_before": true,
+      "valid_after": false,
+      "reject_reason": "bad-cb-witness-commitment-size"
+    },
+    {
+      "name": "coinbase_padded_wc_42b",
+      "description": "Coinbase with 42B padded witness commitment (must fail even though 42 <= 42)",
+      "witness_commitments": [
+        {
+          "value": 0,
+          "padding_hex": "01020304",
+          "expected_size": 42
+        }
+      ],
+      "extra_op_return_outputs": [],
+      "valid_before": true,
+      "valid_after": false,
+      "reject_reason": "bad-cb-witness-commitment-size"
+    },
+    {
+      "name": "coinbase_nonzero_wc_38b",
+      "description": "Coinbase with 38B witness commitment carrying non-zero value",
+      "witness_commitments": [
+        {
+          "value": 1,
+          "padding_hex": "",
+          "expected_size": 38
+        }
+      ],
+      "extra_op_return_outputs": [],
+      "valid_before": true,
+      "valid_after": false,
+      "reject_reason": "bad-cb-witness-commitment-nonzero"
+    },
+    {
+      "name": "coinbase_duplicate_wc_38b",
+      "description": "Coinbase with two standard 38B zero-value witness commitments",
+      "witness_commitments": [
+        {
+          "value": 0,
+          "padding_hex": "",
+          "expected_size": 38
+        },
+        {
+          "value": 0,
+          "padding_hex": "",
+          "expected_size": 38
+        }
+      ],
+      "extra_op_return_outputs": [],
+      "valid_before": true,
+      "valid_after": false,
+      "reject_reason": "bad-cb-witness-commitment-duplicate"
+    }
+  ]
+}
