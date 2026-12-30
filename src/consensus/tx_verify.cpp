@@ -173,6 +173,60 @@ bool Consensus::CheckOutputSizes(const CTransaction& tx, TxValidationState& stat
     return true;
 }
 
+static bool HasWitnessCommitmentPrefix(const CScript& spk)
+{
+    return spk.size() >= 6 &&
+           spk[0] == OP_RETURN &&
+           spk[1] == 0x24 &&
+           spk[2] == 0xaa &&
+           spk[3] == 0x21 &&
+           spk[4] == 0xa9 &&
+           spk[5] == 0xed;
+}
+
+bool Consensus::CheckOpReturnCap(const CTransaction& tx, TxValidationState& state)
+{
+    const bool is_coinbase{tx.IsCoinBase()};
+    const size_t max_op_return_count{is_coinbase ? MAX_OP_RETURN_OUTPUTS_COINBASE : MAX_OP_RETURN_OUTPUTS_NON_COINBASE};
+    size_t op_return_count{0};
+    size_t witness_commitment_count{0};
+
+    for (const auto& txout : tx.vout) {
+        const CScript& spk{txout.scriptPubKey};
+        if (spk.empty() || spk[0] != OP_RETURN) {
+            continue;
+        }
+
+        if (is_coinbase && HasWitnessCommitmentPrefix(spk)) {
+            ++witness_commitment_count;
+            if (witness_commitment_count > 1) {
+                return state.Invalid(TxValidationResult::TX_CONSENSUS, "bad-cb-witness-commitment-duplicate",
+                                     "coinbase contains multiple witness commitment outputs");
+            }
+            if (txout.nValue != 0) {
+                return state.Invalid(TxValidationResult::TX_CONSENSUS, "bad-cb-witness-commitment-nonzero",
+                                     strprintf("coinbase witness commitment output has non-zero value (%d)", txout.nValue));
+            }
+            if (spk.size() != STANDARD_WITNESS_COMMITMENT_SIZE) {
+                return state.Invalid(TxValidationResult::TX_CONSENSUS, "bad-cb-witness-commitment-size",
+                                     strprintf("coinbase witness commitment scriptPubKey size %u != %u", spk.size(), STANDARD_WITNESS_COMMITMENT_SIZE));
+            }
+            continue;
+        }
+
+        if (spk.size() > MAX_OP_RETURN_SCRIPT_SIZE) {
+            return state.Invalid(TxValidationResult::TX_CONSENSUS, "bad-txns-opreturn-toolarge",
+                                 strprintf("OP_RETURN scriptPubKey size %u exceeds maximum %u", spk.size(), MAX_OP_RETURN_SCRIPT_SIZE));
+        }
+        ++op_return_count;
+        if (op_return_count > max_op_return_count) {
+            return state.Invalid(TxValidationResult::TX_CONSENSUS, "bad-txns-opreturn-count",
+                                 strprintf("OP_RETURN output count %u exceeds maximum %u", op_return_count, max_op_return_count));
+        }
+    }
+    return true;
+}
+
 int Consensus::CoinbaseMaturityLongEndHeight(const Params& params, const CBlockIndex* tip)
 {
     if (!params.CoinbaseMaturityLongUntilRdts || !tip || tip->GetMedianTimePast() < params.RdtsExpiryTime) {

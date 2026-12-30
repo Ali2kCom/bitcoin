@@ -1997,6 +1997,20 @@ void RdtsFlagDayDescPushBack(const CBlockIndex* blockindex, UniValue& softforks,
     softforks.pushKV("reduced_data", std::move(rv));
 }
 
+// Permanent 42-byte OP_RETURN cap (a flag-day deployment, not versionbits):
+// rules apply to every block at height >= OpReturnCapHeight with no expiry.
+// Omitted entirely when unscheduled (default / NEVER_ACTIVE).
+void OpReturnCapFlagDayDescPushBack(const CBlockIndex* blockindex, UniValue& softforks, const ChainstateManager& chainman)
+{
+    if (!DeploymentEnabled(chainman, Consensus::DEPLOYMENT_OPRETURN_CAP)) return;
+
+    UniValue rv(UniValue::VOBJ);
+    rv.pushKV("type", "flagday");
+    rv.pushKV("height", chainman.GetConsensus().DeploymentHeight(Consensus::DEPLOYMENT_OPRETURN_CAP));
+    rv.pushKV("active", DeploymentActiveAfter(blockindex, chainman, Consensus::DEPLOYMENT_OPRETURN_CAP));
+    softforks.pushKV(DeploymentName(Consensus::DEPLOYMENT_OPRETURN_CAP), std::move(rv));
+}
+
 
 UniValue DeploymentInfo(const CBlockIndex* blockindex, const ChainstateManager& chainman)
 {
@@ -2009,6 +2023,7 @@ UniValue DeploymentInfo(const CBlockIndex* blockindex, const ChainstateManager& 
     SoftForkDescPushBack(blockindex, softforks, chainman, Consensus::DEPLOYMENT_TESTDUMMY);
     SoftForkDescPushBack(blockindex, softforks, chainman, Consensus::DEPLOYMENT_TAPROOT);
     RdtsFlagDayDescPushBack(blockindex, softforks, chainman);
+    OpReturnCapFlagDayDescPushBack(blockindex, softforks, chainman);
     UniValue maturity{GetCoinbaseMaturityDeploymentInfo(chainman.GetConsensus(), blockindex->nHeight + 1)};
     if (!maturity.isNull()) softforks.pushKV("long_coinbase_maturity", std::move(maturity));
     return softforks;

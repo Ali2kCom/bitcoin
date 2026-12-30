@@ -887,6 +887,13 @@ bool MemPoolAccept::PreChecks(ATMPArgs& args, Workspace& ws)
     if (tx.IsCoinBase())
         return state.Invalid(TxValidationResult::TX_CONSENSUS, "coinbase");
 
+    // Enforce the permanent 42-byte OP_RETURN cap once active for the next block
+    if (DeploymentActiveAfter(m_active_chainstate.m_chain.Tip(), m_active_chainstate.m_chainman, Consensus::DEPLOYMENT_OPRETURN_CAP)) {
+        if (!Consensus::CheckOpReturnCap(tx, state)) {
+            return false; // state filled in by CheckOpReturnCap
+        }
+    }
+
     if (tx.version == TRUC_VERSION && m_pool.m_opts.truc_policy == TRUCPolicy::Reject) {
         return state.Invalid(TxValidationResult::TX_NOT_STANDARD, "version");
     }
@@ -3140,6 +3147,7 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
     }
 
     const CheckTxInputsRules chk_input_rules{reduced_data_active ? CheckTxInputsRules::OutputSizeLimit : CheckTxInputsRules::None};
+    const bool opreturn_cap_active{DeploymentActiveAt(*pindex, m_chainman, Consensus::DEPLOYMENT_OPRETURN_CAP)};
 
     // Check generation tx output sizes if REDUCED_DATA is active
     if (chk_input_rules.test(CheckTxInputsRules::OutputSizeLimit)) {
@@ -3163,6 +3171,16 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
     {
         if (!state.IsValid()) break;
         const CTransaction &tx = *(block.vtx[i]);
+
+        if (opreturn_cap_active) {
+            TxValidationState tx_state;
+            if (!Consensus::CheckOpReturnCap(tx, tx_state)) {
+                state.Invalid(BlockValidationResult::BLOCK_CONSENSUS,
+                              tx_state.GetRejectReason(),
+                              tx_state.GetDebugMessage() + (tx.IsCoinBase() ? " in generation tx " : " in transaction ") + tx.GetHash().ToString());
+                break;
+            }
+        }
 
         nInputs += tx.vin.size();
 
@@ -3835,6 +3853,25 @@ bool Chainstate::ConnectTip(BlockValidationState& state, CBlockIndex* pindexNew,
     UpdateTip(pindexNew);
 
     if (m_mempool) {
+        // When transitioning into OP_RETURN cap enforcement (next block is the
+        // first enforcing height), recursively evict any transactions now
+        // violating the cap along with their descendants.
+        if (DeploymentActiveAfter(pindexNew, m_chainman, Consensus::DEPLOYMENT_OPRETURN_CAP) &&
+            !DeploymentActiveAt(*pindexNew, m_chainman, Consensus::DEPLOYMENT_OPRETURN_CAP)) {
+            std::vector<CTransactionRef> to_remove;
+            {
+                LOCK(m_mempool->cs);
+                for (const auto& entry : m_mempool->mapTx) {
+                    TxValidationState tx_state;
+                    if (!Consensus::CheckOpReturnCap(entry.GetTx(), tx_state)) {
+                        to_remove.push_back(entry.GetSharedTx());
+                    }
+                }
+            }
+            for (const auto& tx : to_remove) {
+                m_mempool->removeRecursive(*tx, MemPoolRemovalReason::REORG);
+            }
+        }
         // add mempool stats sample
         const CFeeRate min_fee_rate = std::max(m_mempool->GetMinFee(), m_mempool->m_opts.min_relay_feerate);
         CStats::DefaultStats()->addMempoolSample(m_mempool->size(), m_mempool->DynamicMemoryUsage(), min_fee_rate.GetFeePerK());

@@ -1088,6 +1088,9 @@ static UniValue TemplateToJSON(const Consensus::Params& consensusParams, const C
                                    consensusParams.CoinbaseMaturityHistoricalActiveAt(pindexPrev->nHeight + 1))) {
         aRules.push_back("long_coinbase_maturity");
     }
+    if (pindexPrev != nullptr && DeploymentActiveAfter(pindexPrev, chainman, Consensus::DEPLOYMENT_OPRETURN_CAP)) {
+        aRules.push_back(DeploymentName(Consensus::DEPLOYMENT_OPRETURN_CAP));
+    }
 
     result.pushKV("version", block_header.GetCompleteVersion());
     result.pushKV("rules", std::move(aRules));

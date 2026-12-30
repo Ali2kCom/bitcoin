@@ -39,4 +39,10 @@ static constexpr int64_t MAX_TIMEWARP = 600;
 static constexpr unsigned int MAX_OUTPUT_SCRIPT_SIZE{34};
 static constexpr unsigned int MAX_OUTPUT_DATA_SIZE{83};
 
+/** Permanent 42-byte OP_RETURN cap soft fork limits */
+static constexpr size_t MAX_OP_RETURN_SCRIPT_SIZE{42};
+static constexpr size_t MAX_OP_RETURN_OUTPUTS_NON_COINBASE{1};
+static constexpr size_t MAX_OP_RETURN_OUTPUTS_COINBASE{2};
+static constexpr size_t STANDARD_WITNESS_COMMITMENT_SIZE{38};
+
 #endif // BITCOIN_CONSENSUS_CONSENSUS_H

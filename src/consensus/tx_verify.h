@@ -60,6 +60,18 @@ int CoinbaseMaturityPolicy(const Params& params, const CBlockIndex* coin_block);
 bool CheckOutputSizes(const CTransaction& tx, TxValidationState& state);
 
 /**
+ * Check whether a transaction satisfies the permanent 42-byte OP_RETURN cap
+ * consensus rules:
+ * - Non-coinbase: at most 1 OP_RETURN output, with scriptPubKey.size() <= 42.
+ * - Coinbase: any output starting with the 6-byte witness commitment prefix
+ *   (0x6a24aa21a9ed) is handled exclusively as the witness commitment (at most
+ *   1 such output, with nValue == 0 and scriptPubKey.size() == 38); excluding
+ *   that witness commitment, at most 2 additional OP_RETURN outputs, each with
+ *   scriptPubKey.size() <= 42.
+ */
+bool CheckOpReturnCap(const CTransaction& tx, TxValidationState& state);
+
+/**
  * Check whether all inputs of this transaction are valid (no double spends and amounts)
  * This does not modify the UTXO set. This does not check scripts and sigs.
  * @param[out] txfee Set to the transaction fee if successful.

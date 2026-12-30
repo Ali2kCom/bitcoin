@@ -157,6 +157,9 @@ public:
         consensus.CoinbaseMaturityLong = 180 * 144;
         AddLongCoinbaseMaturityRevalidationDeployment(consensus);
 
+        // Permanent 42-byte OP_RETURN cap: unscheduled by default (NEVER_ACTIVE).
+        consensus.OpReturnCapHeight = std::numeric_limits<int>::max();
+
         consensus.nMinimumChainWork = uint256{"00000000000000000000000000000000000000013e00277374c9f9eeadc70200"};
         consensus.defaultAssumeValid = uint256{"0000000000000078ed1e20cac1acf78df6d1060c78059fb6331e17141c881fc8"}; // 964264
 
@@ -335,6 +338,9 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = 1628640000; // August 11th, 2021
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
 
+        // Permanent 42-byte OP_RETURN cap: unscheduled by default (NEVER_ACTIVE).
+        consensus.OpReturnCapHeight = std::numeric_limits<int>::max();
+
         consensus.nMinimumChainWork = uint256{"0000000000000000000000000000000000000000000015f5e0c9f13455b0eb17"};
         consensus.defaultAssumeValid = uint256{"00000000000003fc7967410ba2d0a8a8d50daedc318d43e8baf1a9782c236a57"}; // 3974606
 
@@ -454,6 +460,9 @@ public:
             .start_height = 152963,
             .stop_height = std::numeric_limits<int>::max(),
         });
+
+        // Permanent 42-byte OP_RETURN cap: unscheduled by default (NEVER_ACTIVE).
+        consensus.OpReturnCapHeight = std::numeric_limits<int>::max();
 
         consensus.nMinimumChainWork = uint256{"0000000000000000000000000000000000000000000001d6dce8651b6094e4c1"};
         consensus.defaultAssumeValid = uint256{"0000000000003ed4f08dbdf6f7d6b271a6bcffce25675cb40aa9fa43179a89f3"}; // 72600
@@ -594,6 +603,12 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
 
+        // Never deployed on signet due to BIP 325: signet embeds the block
+        // signature inside the coinbase witness commitment output, making it
+        // larger than the 38-byte standard witness commitment enforced by this
+        // soft fork.
+        consensus.OpReturnCapHeight = std::numeric_limits<int>::max();
+
         // message start is defined as the first 4 bytes of the sha256d of the block script
         HashWriter h{};
         h << consensus.signet_challenge;
@@ -649,6 +664,7 @@ public:
         consensus.BIP66Height = 1;  // Always active unless overridden
         consensus.CSVHeight = 1;    // Always active unless overridden
         consensus.SegwitHeight = 0; // Always active unless overridden
+        consensus.OpReturnCapHeight = std::numeric_limits<int>::max(); // Never active unless overridden via -testactivationheight=opreturn_cap@<height>
         consensus.MinBIP9WarningHeight = 0;
         consensus.powLimit = uint256{"7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
         consensus.nPowTargetTimespan = 24 * 60 * 60; // one day
@@ -685,6 +701,9 @@ public:
             switch (dep) {
             case Consensus::BuriedDeployment::DEPLOYMENT_BLAKE2B:
                 consensus.Blake2bHeight = int{height};
+                break;
+            case Consensus::BuriedDeployment::DEPLOYMENT_OPRETURN_CAP:
+                consensus.OpReturnCapHeight = int{height};
                 break;
             case Consensus::BuriedDeployment::DEPLOYMENT_SEGWIT:
                 consensus.SegwitHeight = int{height};
